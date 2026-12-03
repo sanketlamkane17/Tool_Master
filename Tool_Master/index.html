@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Toll Master — The Smart Toll Puzzle</title>
+<meta name="description" content="Toll Master: a toll plaza puzzle game built with Queue (FIFO), Stack (undo) and a greedy round planner." />
+<link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+<div class="app">
+
+  <!-- ============================ HOME SCREEN ============================ -->
+  <section id="homeScreen" class="screen screen-home is-active" aria-label="Main menu">
+    <div class="home-sky" aria-hidden="true">
+      <div class="sun"></div>
+      <div class="cloud cloud-a"></div>
+      <div class="cloud cloud-b"></div>
+      <div class="cloud cloud-c"></div>
+      <div class="home-hills"></div>
+      <div class="home-road">
+        <div class="home-booth">
+          <span class="home-booth-roof"></span>
+          <span class="home-booth-sign">TOLL</span>
+        </div>
+        <div class="home-barrier"></div>
+      </div>
+    </div>
+
+    <div class="home-card">
+      <p class="eyebrow">DSA ARCADE · QUEUE · STACK · GREEDY</p>
+      <h1 class="logo"><span>TOLL</span> MASTER</h1>
+      <p class="tagline">The Smart Toll Puzzle</p>
+      <p class="lede">
+        Every vehicle in the queue needs to clear the plaza. Load the gate with
+        <strong>2 cars</strong> or <strong>1 truck</strong>, park the trucks that still owe a pass,
+        and finish every vehicle in the fewest rounds possible.
+      </p>
+      <button id="playBtn" class="btn btn-primary btn-lg" type="button">
+        <span class="btn-play-icon" aria-hidden="true">▶</span> PLAY
+      </button>
+
+      <div class="home-rules">
+        <h2>How the plaza works</h2>
+        <ul>
+          <li><span class="rule-dot dot-green"></span>Gate capacity is <strong>2 units</strong> every round.</li>
+          <li><span class="rule-dot dot-blue"></span>Small car = <strong>1 unit</strong>, needs <strong>1 pass</strong>.</li>
+          <li><span class="rule-dot dot-orange"></span>Long truck = <strong>2 units</strong>, needs <strong>2 passes</strong> — it waits in the bay between them.</li>
+          <li><span class="rule-dot dot-red"></span>Cars and trucks never share a round. Two trucks never fit.</li>
+          <li><span class="rule-dot dot-purple"></span>Vehicles leave strictly in queue order — no skipping.</li>
+          <li><span class="rule-dot dot-teal"></span>Undo rewinds a round. Beating par earns 3 stars.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ GAME SCREEN ============================ -->
+  <section id="gameScreen" class="screen screen-game" aria-label="Toll plaza">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="backBtn" class="btn btn-icon" type="button" aria-label="Back to menu" title="Menu">⌂</button>
+        <div class="level-tag">
+          <span class="level-no" id="levelNo">LEVEL 1</span>
+          <span class="level-name" id="levelName">Basic</span>
+        </div>
+      </div>
+
+      <div class="topbar-stats">
+        <div class="stat">
+          <span class="stat-label">ROUND</span>
+          <span class="stat-value" id="roundValue">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">PAR</span>
+          <span class="stat-value stat-value-alt" id="parValue">0</span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">PASSES LEFT</span>
+          <span class="stat-value" id="passesValue">0</span>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="restartBtn" class="btn btn-icon" type="button" aria-label="Restart level" title="Restart level">⟲</button>
+        <button id="soundBtn" class="btn btn-icon" type="button" aria-label="Mute sound" title="Mute / unmute sound">🔊</button>
+      </div>
+    </header>
+
+    <main class="stage">
+      <div class="scene" id="scene">
+        <div class="scene-sky" aria-hidden="true">
+          <div class="sun"></div>
+          <div class="cloud cloud-a"></div>
+          <div class="cloud cloud-b"></div>
+          <div class="cloud cloud-c"></div>
+        </div>
+        <div class="grass-strip" aria-hidden="true"></div>
+        <div class="road" aria-hidden="true">
+          <div class="road-dash"></div>
+        </div>
+
+        <div class="waiting-bay" id="waitingBay">
+          <span class="bay-label">WAITING AREA</span>
+          <div class="bay-slots" id="waitingSlots"></div>
+          <span class="bay-empty" id="bayEmpty">No truck parked</span>
+        </div>
+
+        <div class="queue-lane" id="queueLane"></div>
+
+        <div class="gate" id="gate">
+          <div class="booth">
+            <div class="booth-window"></div>
+            <div class="booth-sign">TOLL</div>
+          </div>
+          <div class="barrier"></div>
+          <div class="gate-pad"></div>
+        </div>
+
+        <div class="exit-sign" aria-hidden="true">EXIT ➜</div>
+      </div>
+    </main>
+
+    <footer class="controlbar">
+      <div class="capacity-block">
+        <div class="capacity-head">
+          <span class="capacity-title">GATE LOAD</span>
+          <span class="capacity-count" id="capacityText">0 / 2</span>
+        </div>
+        <div class="capacity-pips" id="capacityPips" aria-hidden="true"><i></i><i></i></div>
+        <p class="capacity-hint" id="capacityHint">Select 2 cars or 1 truck for this round.</p>
+      </div>
+
+      <div class="actions">
+        <button id="undoBtn" class="btn btn-ghost btn-undo" type="button">
+          <span aria-hidden="true">↶</span> UNDO
+          <span class="undo-count" id="undoCount" hidden>0</span>
+        </button>
+        <button id="goBtn" class="btn btn-primary btn-go" type="button" disabled>
+          GO <span class="go-arrow" aria-hidden="true">▶</span>
+        </button>
+      </div>
+    </footer>
+
+    <div id="toasts" class="toasts" aria-live="polite"></div>
+  </section>
+
+  <div id="fxLayer" class="fx-layer" aria-hidden="true"></div>
+
+  <!-- ============================ RESULT MODAL ============================ -->
+  <div id="modal" class="modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <p class="eyebrow" id="modalEyebrow">LEVEL 1 CLEAR</p>
+      <h2 id="modalTitle">Toll cleared!</h2>
+      <div class="stars" id="modalStars" aria-label="Stars earned"></div>
+
+      <div class="result-grid">
+        <div class="result-cell">
+          <span>Rounds used</span>
+          <strong id="resRounds">0</strong>
+        </div>
+        <div class="result-cell">
+          <span>Best possible</span>
+          <strong id="resBest">0</strong>
+        </div>
+        <div class="result-cell result-cell-score">
+          <span>Score</span>
+          <strong id="resScore">0</strong>
+        </div>
+      </div>
+
+      <p class="modal-note" id="modalNote"></p>
+
+      <div class="modal-actions">
+        <button id="replayBtn" class="btn btn-ghost" type="button">Replay</button>
+        <button id="nextBtn" class="btn btn-primary" type="button">Next level</button>
+        <button id="menuBtn" class="btn btn-ghost" type="button">Menu</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/game.js"></script>
+</body>
+</html>
